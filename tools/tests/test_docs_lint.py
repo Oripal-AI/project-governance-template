@@ -262,3 +262,11 @@ def test_tools_find_the_root_by_walking_up(tmp_path: Path) -> None:
     deep = tmp_path / "tools" / "docs_governance"
     deep.mkdir(parents=True)
     assert find_root(deep) == tmp_path
+
+
+def test_links_outside_the_repository_are_broken_even_if_they_exist_locally(repo: Path) -> None:
+    outside = repo.parent / "outside_note.md"
+    outside.write_text("x\n", encoding="utf-8")
+    write_pair(repo, "02_Specs/Foo", "# A\n\n[n](../../../outside_note.md)\n")
+    found = [f for f in lint(repo) if f.rule == "DOC_LINK"]
+    assert found and all("outside the repository" in f.message for f in found)

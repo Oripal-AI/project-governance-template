@@ -291,7 +291,13 @@ class Linter:
                 path_part = target.split("#", 1)[0]
                 if not path_part:
                     continue
-                if not (doc.path.parent / path_part).resolve().exists():
+                resolved = (doc.path.parent / path_part).resolve()
+                if not resolved.is_relative_to(self.cfg.root.resolve()):
+                    # Outside the repository it may exist on the author's machine and nowhere
+                    # else; the result must not depend on where the lint runs.
+                    self.err(doc.path, "DOC_LINK", f"link points outside the repository: {target}",
+                             line=i + offset)
+                elif not resolved.exists():
                     self.err(doc.path, "DOC_LINK", f"broken relative link: {target}",
                              line=i + offset)
 
