@@ -91,14 +91,36 @@ def map_status(raw: str, layer_kind: str) -> str | None:
     return status
 
 
-def last_commit_date(root: Path, path: Path) -> dt.date | None:
+def last_commit_date(
+    root: Path, path: Path, moves: dict[Path, Path] | None = None
+) -> dt.date | None:
+    """Last commit touching the file; a moved file is dated from its pre-move path, so a
+    rename never counts as a substantive change."""
+    seen: set[Path] = set()
+    while moves and path in moves and path not in seen:
+        seen.add(path)
+        path = moves[path]
     out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", str(path)], cwd=root,
                          capture_output=True, text=True, check=False).stdout.strip()
     return dt.date.fromisoformat(out) if out else None
 
 
+def load_moves(root: Path, log: Path | None) -> dict[Path, Path]:
+    """new path → old path, from a move_doc --log file (lines starting with # ignored)."""
+    if log is None:
+        return {}
+    moves: dict[Path, Path] = {}
+    for line in log.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 3:
+            moves[(root / parts[2]).resolve()] = (root / parts[1]).resolve()
+    return moves
+
+
 def derive(cfg: Config, path: Path, owner: str, default_version: str,
-           override: str | None = None) -> Outcome:
+           override: str | None = None, moves: dict[Path, Path] | None = None) -> Outcome:
     doc = load_doc(cfg, path)
     if doc is None or doc.layer is None:
         return Outcome(path, None, "not a governed document in a declared layer")
@@ -125,7 +147,7 @@ def derive(cfg: Config, path: Path, owner: str, default_version: str,
                        "specs were updated) — decide by hand")
     version_m = VERSION_RE.search(head)
     num = VERSION_NUM_RE.search(version_m["value"]) if version_m else None
-    updated = last_commit_date(cfg.root, path)
+    updated = last_commit_date(cfg.root, path.resolve(), moves)
     if updated is None:
         return Outcome(path, None, "file has no git history (cannot date it)")
     fm: dict[str, object] = {
@@ -160,6 +182,8 @@ def main() -> int:
     ap.add_argument("--default-version", default="1.0")
     ap.add_argument("--override", action="append", default=[], metavar="PATH=STATUS",
                     help="decided status for one file (repeatable); PATH relative to the repo")
+    ap.add_argument("--moves", type=Path, help="move_doc --log file: date moved files from "
+                    "their pre-move history")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     cfg = load_config()
@@ -169,6 +193,7 @@ def main() -> int:
         if status not in cfg.statuses:
             raise SystemExit(f"--override {item}: {status!r} is not in the status vocabulary")
         overrides[(cfg.root / rel_path).resolve()] = status
+    moves = load_moves(cfg.root, (cfg.root / args.moves) if args.moves else None)
     files: list[Path] = []
     for p in args.paths:
         p = (cfg.root / p).resolve() if not p.is_absolute() else p
@@ -177,7 +202,8 @@ def main() -> int:
     for f in files:
         if cfg.is_excluded(f):
             continue
-        outcome = derive(cfg, f, args.owner, args.default_version, overrides.get(f.resolve()))
+        outcome = derive(cfg, f, args.owner, args.default_version, overrides.get(f.resolve()),
+                         moves)
         if outcome.problem:
             skipped.append(outcome)
         elif outcome.frontmatter:

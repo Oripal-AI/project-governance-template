@@ -91,3 +91,19 @@ def test_refuses_missing_source_or_existing_target(tree: Path) -> None:
     with pytest.raises(SystemExit):
         plan_and_apply(tree, tree / "docs/01_Standards/0_06_Foo.md",
                        tree / "docs/01_Standards/0_06_Foo_V2.md", [])
+
+
+def test_log_records_the_move(tree: Path) -> None:
+    import subprocess as sp
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "move_doc.py"
+    (tree / "tools").mkdir(exist_ok=True)
+    for name in ("move_doc.py", "govlib.py"):
+        (tree / "tools" / name).write_text((script.parent / name).read_text(encoding="utf-8"),
+                                           encoding="utf-8")
+    sp.run([sys.executable, str(tree / "tools/move_doc.py"), "docs/01_Standards/0_06_Foo.md",
+            "docs/01_Standards/0_26_Foo.md", "--log", "moves.tsv", "--reason", "collision"],
+           cwd=tree, check=True, capture_output=True)
+    line = (tree / "moves.tsv").read_text(encoding="utf-8").strip()
+    assert line.endswith("\tdocs/01_Standards/0_06_Foo.md\tdocs/01_Standards/0_26_Foo.md\tcollision")

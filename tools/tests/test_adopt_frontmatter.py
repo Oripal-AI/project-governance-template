@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from adopt_frontmatter import derive, map_status, render
+from adopt_frontmatter import derive, load_moves, map_status, render
 from docs_lint import Linter
 from govlib import load_config
 
@@ -104,3 +104,18 @@ def test_override_sets_status_for_headerless_doc(repo: Path) -> None:
     assert out.problem is None and out.frontmatter and out.frontmatter["status"] == "active"
     bad = derive(cfg, repo / "docs/02_Specs/NoStatus.md", "@o", "1.0", override="frozen")
     assert bad.problem and "not allowed" in bad.problem
+
+
+def test_moved_file_is_dated_from_its_old_path(repo: Path) -> None:
+    unsuffixed(repo)
+    commit(repo, {"docs/02_Specs/Old.md": "# x\n\n**Status**: APPROVED\n"})
+    subprocess.run(["git", "mv", "docs/02_Specs/Old.md", "docs/02_Specs/New.md"], cwd=repo,
+                   check=True)
+    cfg = load_config(repo)
+    new = repo / "docs/02_Specs/New.md"
+    assert derive(cfg, new, "@o", "1.0").problem == "file has no git history (cannot date it)"
+    log = repo / "moves.tsv"
+    log.write_text("# header\n2026-11-26\tdocs/02_Specs/Old.md\tdocs/02_Specs/New.md\tx\n",
+                   encoding="utf-8")
+    out = derive(cfg, new, "@o", "1.0", moves=load_moves(repo, log))
+    assert out.frontmatter and out.frontmatter["updated"] == dt.date(2026, 5, 4)

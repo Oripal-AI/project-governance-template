@@ -11,7 +11,10 @@ breaks links unless every reference moves with the file. This tool does the
 4. the moved document's own outgoing relative links (its directory changed).
 
 `--also-dir` applies rules 2–3 to extra directories outside the repository
-(for example an agent's memory directory). `--dry-run` reports without writing.
+(for example an agent's memory directory). `--log FILE` appends
+`<date>\t<old>\t<new>\t<reason>` so the move can be replayed later (e.g. on an
+agent's memory once the branch merges) and so `adopt_frontmatter --moves` can date
+the document from its pre-move history. `--dry-run` reports without writing.
 
     move_doc.py docs/01_Standards/0_06_Foo.md docs/01_Standards/0_26_Foo.md
     move_doc.py docs/01_Standards/1_04_Old.md docs/90_Archive/1_04_Old.md --also-dir ~/mem
@@ -20,6 +23,7 @@ breaks links unless every reference moves with the file. This tool does the
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import os
 import re
 import subprocess
@@ -152,11 +156,17 @@ def main() -> int:
     ap.add_argument("old")
     ap.add_argument("new")
     ap.add_argument("--also-dir", action="append", default=[], type=Path)
+    ap.add_argument("--log", type=Path, help="append the move to this TSV log")
+    ap.add_argument("--reason", default="", help="reason recorded in the log")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     root = REPO_ROOT
     plan = plan_and_apply(root, root / args.old, root / args.new,
                           [d.expanduser() for d in args.also_dir], args.dry_run)
+    if args.log and not args.dry_run:
+        log = args.log if args.log.is_absolute() else root / args.log
+        with log.open("a", encoding="utf-8") as fh:
+            fh.write(f"{dt.date.today().isoformat()}\t{args.old}\t{args.new}\t{args.reason}\n")
     verb = "would rewrite" if args.dry_run else "rewrote"
     for path, n in sorted(plan.changes.items()):
         shown = path.relative_to(root) if path.is_relative_to(root) else path
