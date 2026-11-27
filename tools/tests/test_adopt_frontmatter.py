@@ -42,6 +42,12 @@ def commit(repo: Path, files: dict[str, str]) -> None:
     ("AUTHORITATIVE（模型定稿）", "standard", "active"),
     ("APPROVED, later SUPERSEDED by X", "standard", "superseded"),
     ("✅ 定稿(2026-07-04)", "standard", "active"),
+    ("ACTIVE —— 设计已锁定,实现大部已落地", "standard", "active"),
+    ("REVIEW — 待专家审核", "standard", "review"),
+    ("🟢 已决策", "adr", "active"),
+    ("Accepted（owner 判决）", "adr", "active"),
+    ("v1.0 APPROVED", "design", "frozen"),
+    ("❌ DEPRECATED — 由 X 取代", "standard", "deprecated"),
     ("whatever", "standard", None),
 ])
 def test_status_keywords(raw: str, kind: str, expected: str | None) -> None:
@@ -88,3 +94,13 @@ def test_undecidable_documents_are_left_for_a_human(repo: Path) -> None:
     assert "no Status" in (problems["NoStatus.md"] or "")
     assert "'implemented'" in (problems["2026-01-01_Done.md"] or "")
     assert "'superseded'" in (problems["1_03_Old.md"] or "")
+
+
+def test_override_sets_status_for_headerless_doc(repo: Path) -> None:
+    unsuffixed(repo)
+    commit(repo, {"docs/02_Specs/NoStatus.md": "# x\n\n> **AUTHORITATIVE** sole SoT\n"})
+    cfg = load_config(repo)
+    out = derive(cfg, repo / "docs/02_Specs/NoStatus.md", "@o", "1.0", override="active")
+    assert out.problem is None and out.frontmatter and out.frontmatter["status"] == "active"
+    bad = derive(cfg, repo / "docs/02_Specs/NoStatus.md", "@o", "1.0", override="frozen")
+    assert bad.problem and "not allowed" in bad.problem

@@ -40,20 +40,26 @@ VERSION_RE = re.compile(FIELD_RE.format(names="Version|版本"), re.IGNORECASE |
 VERSION_NUM_RE = re.compile(r"v?(\d+\.\d+(?:\.\d+)?)", re.IGNORECASE)
 TITLE_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
 
-# Ordered (first match wins): keyword regex → closed status. Retirement words come
-# first so "APPROVED, later SUPERSEDED" reads as superseded.
-STATUS_KEYWORDS: list[tuple[str, str]] = [
+# Retirement words win wherever they appear ("APPROVED, later SUPERSEDED" is superseded).
+RETIREMENT_KEYWORDS: list[tuple[str, str]] = [
     (r"SUPERSEDED|已被取代|已取代", "superseded"),
     (r"DEPRECATED|RETIRED|已废止|已退役", "deprecated"),
-    (r"REJECTED|未采纳|否决", "rejected"),
-    (r"IMPLEMENTED|已实现|已落地", "implemented"),
-    (r"DRAFT|草稿|草案|PROPOSED|提议", "draft"),
-    (r"IN[ _-]?REVIEW|REVIEWING|评审中|审阅中", "review"),
-    (r"FROZEN|LOCKED|冻结|定稿", "frozen"),
-    (r"AUTHORITATIVE|APPROVED|ACTIVE|LIVE|FINAL|BASELINE|生效|权威|已批准", "active"),
+    (r"REJECTED|未采纳|已否决", "rejected"),
 ]
-# Layer-specific re-mapping: in standards/specs a "frozen" document is simply in force.
+# Otherwise the keyword that appears FIRST decides, so prose after the status word
+# ("ACTIVE — design locked, mostly implemented") does not override it.
+STATUS_KEYWORDS: list[tuple[str, str]] = [
+    (r"IMPLEMENTED|已实现", "implemented"),
+    (r"DRAFT|草稿|草案|PROPOSED|提议", "draft"),
+    (r"\bREVIEW(?:ING)?\b|READY FOR SIGN-?OFF|评审中|审阅中|待审", "review"),
+    (r"FROZEN|LOCKED|冻结|定稿", "frozen"),
+    (r"AUTHORITATIVE|APPROVED|ACCEPTED|AGREED|ACTIVE|LIVE|FINAL|BASELINE|ALIGNED|生效|权威"
+     r"|已批准|已决策", "active"),
+]
+# Layer-specific re-mapping: in standards/specs a "frozen" document is simply in force;
+# in designs an "approved / active" design is a locked one.
 IN_FORCE_KINDS = {"standard", "adr", "spec", "implementation", "operations"}
+DESIGN_KINDS = {"design"}
 DOC_TYPE_HINTS: list[tuple[str, str]] = [
     (r"TSR", "tsr"),
     (r"Registry|Inventory|登记", "registry"),
@@ -70,12 +76,19 @@ class Outcome:
 
 
 def map_status(raw: str, layer_kind: str) -> str | None:
-    for pattern, status in STATUS_KEYWORDS:
+    for pattern, status in RETIREMENT_KEYWORDS:
         if re.search(pattern, raw, re.IGNORECASE):
-            if status == "frozen" and layer_kind in IN_FORCE_KINDS:
-                return "active"
             return status
-    return None
+    hits = [(m.start(), status) for pattern, status in STATUS_KEYWORDS
+            if (m := re.search(pattern, raw, re.IGNORECASE))]
+    if not hits:
+        return None
+    status = min(hits)[1]
+    if status == "frozen" and layer_kind in IN_FORCE_KINDS:
+        return "active"
+    if status == "active" and layer_kind in DESIGN_KINDS:
+        return "frozen"
+    return status
 
 
 def last_commit_date(root: Path, path: Path) -> dt.date | None:
@@ -84,7 +97,8 @@ def last_commit_date(root: Path, path: Path) -> dt.date | None:
     return dt.date.fromisoformat(out) if out else None
 
 
-def derive(cfg: Config, path: Path, owner: str, default_version: str) -> Outcome:
+def derive(cfg: Config, path: Path, owner: str, default_version: str,
+           override: str | None = None) -> Outcome:
     doc = load_doc(cfg, path)
     if doc is None or doc.layer is None:
         return Outcome(path, None, "not a governed document in a declared layer")
@@ -92,14 +106,19 @@ def derive(cfg: Config, path: Path, owner: str, default_version: str) -> Outcome
         return Outcome(path, None, None)  # already has frontmatter
     head = "\n".join(doc.body.splitlines()[:HEADER_LINES])
     title_m = TITLE_RE.search(doc.body)
-    status_m = STATUS_RE.search(head)
-    if not status_m:
-        return Outcome(path, None, "no Status/状态 field in the header")
-    status = map_status(status_m["value"], doc.layer.kind)
-    if status is None:
-        return Outcome(path, None, f"status not recognised: {status_m['value'][:60]!r}")
+    if override:
+        status, source = override, "override"
+    else:
+        status_m = STATUS_RE.search(head)
+        if not status_m:
+            return Outcome(path, None, "no Status/状态 field in the header")
+        source = status_m["value"][:40]
+        mapped = map_status(status_m["value"], doc.layer.kind)
+        if mapped is None:
+            return Outcome(path, None, f"status not recognised: {status_m['value'][:60]!r}")
+        status = mapped
     if status not in doc.layer.statuses:
-        return Outcome(path, None, f"status {status!r} (from {status_m['value'][:40]!r}) is not "
+        return Outcome(path, None, f"status {status!r} (from {source!r}) is not "
                        f"allowed in {doc.layer.name}")
     if status == "implemented":
         return Outcome(path, None, "status 'implemented' needs folded_into (which standards / "
@@ -139,9 +158,17 @@ def main() -> int:
     ap.add_argument("paths", nargs="+", type=Path, help="files or directories")
     ap.add_argument("--owner", required=True)
     ap.add_argument("--default-version", default="1.0")
+    ap.add_argument("--override", action="append", default=[], metavar="PATH=STATUS",
+                    help="decided status for one file (repeatable); PATH relative to the repo")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     cfg = load_config()
+    overrides: dict[Path, str] = {}
+    for item in args.override:
+        rel_path, _, status = item.rpartition("=")
+        if status not in cfg.statuses:
+            raise SystemExit(f"--override {item}: {status!r} is not in the status vocabulary")
+        overrides[(cfg.root / rel_path).resolve()] = status
     files: list[Path] = []
     for p in args.paths:
         p = (cfg.root / p).resolve() if not p.is_absolute() else p
@@ -150,7 +177,7 @@ def main() -> int:
     for f in files:
         if cfg.is_excluded(f):
             continue
-        outcome = derive(cfg, f, args.owner, args.default_version)
+        outcome = derive(cfg, f, args.owner, args.default_version, overrides.get(f.resolve()))
         if outcome.problem:
             skipped.append(outcome)
         elif outcome.frontmatter:
