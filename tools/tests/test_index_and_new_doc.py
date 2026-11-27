@@ -98,3 +98,15 @@ def test_every_kind_has_both_language_templates(repo: Path) -> None:
     needed = {k.template for k in KINDS.values()} | {"tsr", "registry"}
     for name in needed:
         assert {f"{name}.zh.md", f"{name}.en.md"} <= templates
+
+
+def test_scaffold_in_unsuffixed_mode_writes_plain_primary(repo: Path) -> None:
+    import yaml
+
+    path = repo / "governance.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["languages"]["unsuffixed_primary"] = True
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    paths = scaffold(load_config(repo), "spec", "Foo", today=TODAY)
+    assert [p.name for p in paths] == ["Foo.md", "Foo.en.md"]
+    assert lint_errors(repo) == []

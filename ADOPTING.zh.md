@@ -33,7 +33,9 @@
 
 1. 把 `governance.yaml`、`rules.yaml`、`tools/`、`scripts/`、`templates/` 和 `docs/01_Standards/`
    中的标准复制进项目。
-2. 把现有状态映射到封闭词表，例如：
+2. 避免批量改名：把 `languages.unsuffixed_primary` 设为 `true`，现有的 `<名称>.md` 即视为主语言
+   文件；不属于文档的路径（资产包、想保留的目录 README）列入 `ignore`，并逐项写明理由。
+3. 把现有状态映射到封闭词表，例如：
 
    | 现有状态 | 改为 |
    |---|---|
@@ -43,7 +45,7 @@
    | DRAFT、PROPOSED | `draft` |
    | SUPERSEDED、DEPRECATED | 移入 `90_Archive/`，填写 `superseded_by` / `former_id` |
 
-3. **用棘轮冻结存量**，不必一次改完——docs-lint 的输出格式本身就兼容棘轮脚本：
+4. **用棘轮冻结存量**，不必一次改完——docs-lint 的输出格式本身就兼容棘轮脚本：
 
    ```make
    docs-lint:
@@ -52,4 +54,4 @@
 
    先用 `update` 运行一次同样的命令生成 `lint-baselines/docs-lint.json`，在 `rules.yaml` 中把
    这组规则登记为 `type: baseline`，然后逐步清理；清零后改回普通的 `docs-lint`。
-4. 先处理编号重复（DOC_NUMBER_COLLISION）：同一标准的平行版本合并为一个文件，历史留在 git 里。
+5. 先处理编号重复（DOC_NUMBER_COLLISION）：同一标准的平行版本合并为一个文件，历史留在 git 里。

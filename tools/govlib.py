@@ -6,6 +6,7 @@ what is its id, which layer is it in" has exactly one implementation.
 
 from __future__ import annotations
 
+import fnmatch
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,10 +57,36 @@ class Config:
     worklog_retention_days: int
     agent_entry_file: str | None
     agent_entry_max_lines: int | None
+    unsuffixed_primary: bool
+    ignore: tuple[str, ...]
 
     @property
     def languages(self) -> tuple[str, str]:
         return (self.primary, self.secondary)
+
+    def doc_filename(self, stem: str, lang: str) -> str:
+        """Filename for one language file of a document."""
+        if self.unsuffixed_primary and lang == self.primary:
+            return f"{stem}.md"
+        return f"{stem}.{lang}.md"
+
+    def classify(self, path: Path) -> tuple[str, str] | None:
+        """(stem, lang) for a governed filename, None when the name does not qualify."""
+        m = LANG_SUFFIX_RE.match(path.name)
+        if m and m["lang"] in self.languages:
+            if self.unsuffixed_primary and m["lang"] == self.primary:
+                return None  # primary files carry no suffix in this mode
+            return m["stem"], m["lang"]
+        if self.unsuffixed_primary and path.name.endswith(".md"):
+            return path.name[: -len(".md")], self.primary
+        return None
+
+    def is_excluded(self, path: Path) -> bool:
+        """Generated files and `ignore` globs (fnmatch; `*` also matches `/`)."""
+        rel = path.relative_to(self.docs_root).as_posix()
+        if path.parent == self.docs_root and path.name in self.generated:
+            return True
+        return any(fnmatch.fnmatchcase(rel, pat) for pat in self.ignore)
 
     def layer_for(self, path: Path) -> Layer | None:
         """Most specific layer whose directory contains `path`."""
@@ -101,6 +128,8 @@ def load_config(root: Path = REPO_ROOT) -> Config:
         worklog_retention_days=int(raw.get("worklog_retention_days", 90)),
         agent_entry_file=(raw.get("agent_entry") or {}).get("file"),
         agent_entry_max_lines=(raw.get("agent_entry") or {}).get("max_lines"),
+        unsuffixed_primary=bool(raw["languages"].get("unsuffixed_primary", False)),
+        ignore=tuple(raw.get("ignore") or ()),
     )
 
 
@@ -164,12 +193,12 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str | None, str]:
 
 def load_doc(cfg: Config, path: Path) -> Doc | None:
     """Parse one governed document; None for files outside the governed set."""
-    m = LANG_SUFFIX_RE.match(path.name)
-    if not m or m["lang"] not in cfg.languages:
+    named = cfg.classify(path)
+    if named is None:
         return None
+    stem, lang = named
     text = path.read_text(encoding="utf-8")
     fm, err, body = split_frontmatter(text)
-    stem = m["stem"]
     layer = cfg.layer_for(path)
     is_appendix = stem.endswith(APPENDIX_SUFFIX)
     naming_stem = stem[: -len(APPENDIX_SUFFIX)] if is_appendix else stem
@@ -177,7 +206,7 @@ def load_doc(cfg: Config, path: Path) -> Doc | None:
     return Doc(
         path=path,
         stem=stem,
-        lang=m["lang"],
+        lang=lang,
         layer=layer,
         frontmatter=fm,
         frontmatter_error=err,
@@ -191,7 +220,7 @@ def iter_docs(cfg: Config) -> list[Doc]:
     """All governed documents under docs_root (generated files excluded)."""
     docs: list[Doc] = []
     for path in sorted(cfg.docs_root.rglob("*.md")):
-        if path.parent == cfg.docs_root and path.name in cfg.generated:
+        if cfg.is_excluded(path):
             continue
         doc = load_doc(cfg, path)
         if doc is not None:
@@ -203,10 +232,9 @@ def stray_markdown(cfg: Config) -> list[Path]:
     """Markdown files under docs_root that are not governed documents."""
     out: list[Path] = []
     for path in sorted(cfg.docs_root.rglob("*.md")):
-        if path.parent == cfg.docs_root and path.name in cfg.generated:
+        if cfg.is_excluded(path):
             continue
-        m = LANG_SUFFIX_RE.match(path.name)
-        if not m or m["lang"] not in cfg.languages:
+        if cfg.classify(path) is None:
             out.append(path)
     return out
 

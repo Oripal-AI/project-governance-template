@@ -1,7 +1,7 @@
 ---
 title: "Documentation Governance Charter"
 status: active
-version: "1.0"
+version: "1.1"
 updated: 2026-11-26
 owner: "@governance-owner"
 doc_type: spec
@@ -111,6 +111,11 @@ Every document is `<name>.<lang>.md`, where `<lang>` comes from `languages` in `
 The two language files of one document share exactly the same `<name>`. The `<Slug>` part starts
 with a capital letter and uses only letters, digits and underscores.
 
+An existing repository may set `languages.unsuffixed_primary: true`: `<name>.md` is then the
+primary-language file and only translations carry a suffix (`<name>.en.md`), avoiding mass renames.
+Paths under `docs/` that genuinely are not documents (asset bundles, for example) are excluded with
+`ignore`, each entry with its reason in a comment.
+
 ### 4.1 Numbered standards
 
 Documents in `01_Standards/` are named `<series>_<two-digit number>_<Slug>`; the document id is
@@ -218,3 +223,4 @@ CODEOWNERS. Adding a series, a status or a layer is an amendment.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-26 | First version. |
+| 1.1 | 2026-11-26 | §4 adds `unsuffixed_primary` and `ignore` so existing repositories can adopt without renames. |

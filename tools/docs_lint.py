@@ -57,7 +57,8 @@ class Linter:
         for path in stray_markdown(self.cfg):
             self.err(path, "DOC_STRAY_FILE",
                      f"markdown under {self.cfg.docs_root.name}/ must be named "
-                     f"<name>.<{'|'.join(self.cfg.languages)}>.md")
+                     f"{self.cfg.doc_filename('<name>', self.cfg.primary)} or "
+                     f"{self.cfg.doc_filename('<name>', self.cfg.secondary)}")
         docs = iter_docs(self.cfg)
         ids = self._id_map(docs)
         for doc in docs:
@@ -191,12 +192,14 @@ class Linter:
                 continue
             if secondary in langs and primary not in langs:
                 self.err(langs[secondary].path, "DOC_BILINGUAL_MISSING",
-                         f"translation without its {primary} original ({stem}.{primary}.md)")
+                         f"translation without its {primary} original "
+                         f"({self.cfg.doc_filename(stem, primary)})")
                 continue
             if primary in langs and secondary not in langs:
                 if layer.bilingual == "required":
                     self.err(langs[primary].path, "DOC_BILINGUAL_MISSING",
-                             f"{layer.name} is bilingual: add {stem}.{secondary}.md")
+                             f"{layer.name} is bilingual: add "
+                             f"{self.cfg.doc_filename(stem, secondary)}")
                 continue
             p, s = langs[primary], langs[secondary]
             if p.frontmatter_error or s.frontmatter_error:

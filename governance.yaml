@@ -12,6 +12,12 @@ project: "<PROJECT_NAME>"
 languages:
   primary: zh      # the language authors write first; its version leads / 作者先写的语言，版本号以它为准
   secondary: en    # the translation; must match primary status + version / 译文，状态与版本须与主语言一致
+  # false: every file carries its language suffix (<name>.zh.md / <name>.en.md) — the default.
+  # true:  <name>.md is the primary-language file and only translations carry a suffix
+  #        (<name>.en.md). Meant for adopting an existing repository without renaming it.
+  # false：每个文件都带语言后缀（默认）。true：<name>.md 即主语言文件，只有译文带后缀；
+  #        用于已有仓库免改名接入。
+  unsuffixed_primary: false
 
 docs_root: docs
 
@@ -107,6 +113,13 @@ standard_doc_types:
   model:      {zh: 概念模型——上位概念与维度, en: Model — top-level concepts and dimensions}
   convention: {zh: 约定——跨模块的写法约束, en: Convention — cross-module coding constraints}
   registry:   {zh: 登记册——需要逐条审核的清单, en: Registry — a list whose every entry is reviewed}
+
+# Paths under docs_root excluded from governance (fnmatch globs relative to docs_root, where
+# `*` also matches `/`), e.g. "*/README.md" or "11_Assets/*". Every entry is a hole in the
+# charter: keep the list short and say why in a comment.
+# 不受治理的路径（相对 docs_root 的 fnmatch 通配，`*` 可跨目录）。每一项都是宪章的缺口：
+# 保持精简，并用注释写明理由。
+ignore: []
 
 # Files under docs_root that tools generate; humans never edit them.
 # 工具生成的文件，禁止手改。

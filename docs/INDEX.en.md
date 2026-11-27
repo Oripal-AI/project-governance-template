@@ -8,7 +8,7 @@ Ordered by truth hierarchy (higher layers win). Status and version come from eac
 
 | ID | Title | Status | Version | Updated | Owner |
 |---|---|---|---|---|---|
-| STD-0_00 | [Documentation Governance Charter](01_Standards/0_00_Documentation_Governance_Charter.en.md) | Active | 1.0 | 2026-11-26 | @governance-owner |
+| STD-0_00 | [Documentation Governance Charter](01_Standards/0_00_Documentation_Governance_Charter.en.md) | Active | 1.1 | 2026-11-26 | @governance-owner |
 | STD-0_01 | [Rule Enforcement Policy](01_Standards/0_01_Rule_Enforcement_Policy.en.md) | Active | 1.0 | 2026-11-26 | @governance-owner |
 | STD-0_02 | [Lint Adoption and Baseline Procedure](01_Standards/0_02_Lint_Adoption_and_Baseline_Procedure.en.md) | Active | 1.0 | 2026-11-26 | @governance-owner |
 | STD-0_03 | [CI and Merge Gate Policy](01_Standards/0_03_CI_and_Merge_Gate_Policy.en.md) | Active | 1.0 | 2026-11-26 | @governance-owner |

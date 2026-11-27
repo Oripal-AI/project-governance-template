@@ -114,7 +114,7 @@ def scaffold(cfg: Config, kind_name: str, slug: str, *, series: str | None = Non
     elif kind_name in ("design", "worklog", "handoff"):
         stem = values["ID"] = f"{today.isoformat()}_{slug}"
     elif kind_name == "impl-appendix":
-        main = cfg.docs_root / kind.layer / f"{slug}.{cfg.primary}.md"
+        main = cfg.docs_root / kind.layer / cfg.doc_filename(slug, cfg.primary)
         if not main.exists():
             raise SystemExit(f"main document {main.name} does not exist; create it with `impl`")
         stem, values["ID"], values["MAIN_ID"] = f"{slug}_Appendix", f"{slug}_Appendix", slug
@@ -125,7 +125,7 @@ def scaffold(cfg: Config, kind_name: str, slug: str, *, series: str | None = Non
     written: list[Path] = []
     for lang in langs:
         tpl = cfg.root / "templates" / f"{template}.{lang}.md"
-        target = cfg.docs_root / kind.layer / f"{stem}.{lang}.md"
+        target = cfg.docs_root / kind.layer / cfg.doc_filename(stem, lang)
         if target.exists():
             raise SystemExit(f"{target} already exists")
         values["TITLE"] = slug.replace("_", " ")

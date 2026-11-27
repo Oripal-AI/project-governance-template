@@ -8,7 +8,7 @@
 
 | ID | 标题 | 状态 | 版本 | 更新 | 负责人 |
 |---|---|---|---|---|---|
-| STD-0_00 | [文档治理宪章](01_Standards/0_00_Documentation_Governance_Charter.zh.md) | 生效 | 1.0 | 2026-11-26 | @governance-owner |
+| STD-0_00 | [文档治理宪章](01_Standards/0_00_Documentation_Governance_Charter.zh.md) | 生效 | 1.1 | 2026-11-26 | @governance-owner |
 | STD-0_01 | [规则执行政策](01_Standards/0_01_Rule_Enforcement_Policy.zh.md) | 生效 | 1.0 | 2026-11-26 | @governance-owner |
 | STD-0_02 | [Lint 引入与基线规程](01_Standards/0_02_Lint_Adoption_and_Baseline_Procedure.zh.md) | 生效 | 1.0 | 2026-11-26 | @governance-owner |
 | STD-0_03 | [CI 与合入门禁政策](01_Standards/0_03_CI_and_Merge_Gate_Policy.zh.md) | 生效 | 1.0 | 2026-11-26 | @governance-owner |

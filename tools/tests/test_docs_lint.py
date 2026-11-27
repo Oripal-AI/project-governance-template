@@ -198,3 +198,49 @@ def test_agent_entry_length_and_references(repo: Path) -> None:
 def test_placeholder_ids_in_agent_entry_are_not_references(repo: Path) -> None:
     (repo / "CLAUDE.md").write_text("<convention> (STD-x_xx) (ADR-xxxx)\n", encoding="utf-8")
     assert errors(repo) == []
+
+
+# ── adoption options: unsuffixed primary files, ignore globs ─────────────
+
+
+def set_config(repo: Path, **changes: object) -> None:
+    import yaml
+
+    path = repo / "governance.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for key, value in changes.items():
+        if key == "unsuffixed_primary":
+            data["languages"]["unsuffixed_primary"] = value
+        else:
+            data[key] = value
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+
+
+def test_unsuffixed_mode_pairs_plain_md_with_translation(repo: Path) -> None:
+    set_config(repo, unsuffixed_primary=True)
+    write_doc(repo, "02_Specs/Foo.md")
+    write_doc(repo, "02_Specs/Foo.en.md")
+    assert errors(repo) == []
+
+
+def test_unsuffixed_mode_rejects_suffixed_primary(repo: Path) -> None:
+    set_config(repo, unsuffixed_primary=True)
+    write_doc(repo, "02_Specs/Foo.zh.md")
+    write_doc(repo, "02_Specs/Foo.en.md")
+    found = rules(repo)
+    assert "DOC_STRAY_FILE" in found and "DOC_BILINGUAL_MISSING" in found
+
+
+def test_unsuffixed_mode_still_requires_translation_in_bilingual_layers(repo: Path) -> None:
+    set_config(repo, unsuffixed_primary=True)
+    write_doc(repo, "02_Specs/Foo.md")
+    found = [f for f in lint(repo) if f.rule == "DOC_BILINGUAL_MISSING"]
+    assert found and "Foo.en.md" in found[0].message
+
+
+def test_ignore_globs_exclude_paths(repo: Path) -> None:
+    (repo / "docs" / "02_Specs").mkdir(parents=True)
+    (repo / "docs" / "02_Specs" / "README.md").write_text("# hi\n", encoding="utf-8")
+    assert rules(repo) == {"DOC_STRAY_FILE"}
+    set_config(repo, ignore=["*/README.md"])
+    assert errors(repo) == []
