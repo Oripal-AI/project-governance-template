@@ -1,0 +1,177 @@
+# rules.yaml — the rule registry. Every rule a standard states is registered here
+# with the mechanism that enforces it (STD-0_01). tools/rules_check.py validates
+# this file and renders docs/RULES.<lang>.md from it.
+# 规则登记表。标准里写的每条规则都在这里登记执行机制（STD-0_01）。
+#
+# Fields / 字段:
+#   id:          RULE_ID printed by the enforcing tool (lint findings use it verbatim)
+#   title:       {zh, en}
+#   source:      "<document id> §<section>" — the standard that states the rule
+#   enforcement: {type: lint|baseline|ci|review, target: <make target | PR checklist id>,
+#                 baseline: <name>  # baseline type only → lint-baselines/<name>.json}
+#   status:      enforced | ratchet (baseline type only) | planned (needs owner + due)
+
+rules:
+  # ── Documentation charter (STD-0_00), enforced by tools/docs_lint.py ──────
+  - id: DOC_STRAY_FILE
+    title:
+      zh: docs/ 下的 Markdown 必须命名为 <名称>.<语言>.md
+      en: Markdown under docs/ is named <name>.<lang>.md
+    source: STD-0_00 §4
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_FRONTMATTER
+    title:
+      zh: 每份文档有合法 frontmatter，含 title/status/version/updated/owner
+      en: Every document has valid frontmatter with title/status/version/updated/owner
+    source: STD-0_00 §5
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_LAYER
+    title:
+      zh: 文档必须位于已声明的层目录中
+      en: Documents live inside a declared layer directory
+    source: STD-0_00 §2
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_NAMING
+    title:
+      zh: 文件名符合所在层的命名方式（编号 / ADR / 日期 / 名称）
+      en: Filenames follow the layer's naming scheme (numbered / ADR / dated / slug)
+    source: STD-0_00 §4
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_STATUS
+    title:
+      zh: 状态取自封闭词表，且为所在层允许的状态
+      en: Status comes from the closed vocabulary and is allowed in the layer
+    source: STD-0_00 §3
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_TYPE
+    title:
+      zh: 编号标准声明合法的 doc_type 和已登记的编号段
+      en: Numbered standards declare a valid doc_type and a registered series
+    source: STD-0_00 §4
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_NUMBER_COLLISION
+    title:
+      zh: 一个编号只对应一份文档，归档后也不复用
+      en: One number maps to one document and is never reused after archiving
+    source: STD-0_00 §4
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_BILINGUAL_MISSING
+    title:
+      zh: 双语必需层的每份文档都有中英两份；译文不能脱离原文单独存在
+      en: Bilingual layers carry both language files; a translation never exists without its original
+    source: STD-0_00 §6
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_TRANSLATION_STALE
+    title:
+      zh: 译文与原文的状态、版本、标题结构一致
+      en: Translation matches the original's status, version and heading structure
+    source: STD-0_00 §6
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_SIZE
+    title:
+      zh: 文档不超过所在层篇幅预算，超出须拆附录或登记豁免理由
+      en: Documents stay within the layer size budget, or split an appendix, or record a size exception
+    source: STD-0_00 §7
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_LIFECYCLE
+    title:
+      zh: 取代、已实现、附录等生命周期引用必须可解析（已实现设计须列出回写文档）
+      en: Lifecycle references resolve (superseded_by, supersedes, folded_into, appendix_of)
+    source: STD-0_00 §3
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_LINK
+    title:
+      zh: 文档内相对链接必须指向存在的文件
+      en: Relative links inside documents point at existing files
+    source: STD-0_00 §5
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_RETENTION
+    title:
+      zh: 超过保留期的工作日志按月汇总归档（仅告警）
+      en: Worklogs past retention are rolled up into monthly archives (warning only)
+    source: STD-0_00 §8
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: DOC_INDEX_FRESH
+    title:
+      zh: 文档索引和规则执行矩阵由工具生成，提交的副本必须是最新的
+      en: The document index and rule matrix are generated, and the committed copies are current
+    source: STD-0_00 §9
+    enforcement: {type: ci, target: docs-check}
+    status: enforced
+  - id: R-DOC-SYNC
+    title:
+      zh: 行为或数据实体变化须在同一 PR 同步规范与实现文档
+      en: Behaviour or data-entity changes update the matching spec and implementation docs in the same PR
+    source: STD-0_00 §3
+    enforcement: {type: review, target: R-DOC-SYNC}
+    status: enforced
+
+  # ── Rule enforcement policy (STD-0_01) ───────────────────────────────────
+  - id: RULE_ENFORCEMENT
+    title:
+      zh: 每条规则都有执行机制，或登记为带负责人和截止日期的计划
+      en: Every rule has an enforcement mechanism, or is planned with an owner and a due date
+    source: STD-0_01 §3
+    enforcement: {type: ci, target: docs-check}
+    status: enforced
+
+  # ── Lint adoption (STD-0_02) ─────────────────────────────────────────────
+  - id: R-LINT-BASELINE
+    title:
+      zh: 新 lint 规则上线时存量清零，或附带基线文件
+      en: A new lint rule lands with zero backlog or a committed baseline
+    source: STD-0_02 §3
+    enforcement: {type: review, target: R-LINT-BASELINE}
+    status: enforced
+
+  # ── CI and merge gates (STD-0_03) ────────────────────────────────────────
+  - id: CI_REQUIRED_CHECKS
+    title:
+      zh: 合入要求全部必需检查通过（治理入口 make check，分支保护设为必需）
+      en: Merge requires every required check to pass (governance entry make check, required in branch protection)
+    source: STD-0_03 §3
+    enforcement: {type: ci, target: check}
+    status: enforced
+  - id: R-GATES
+    title:
+      zh: 任何改动不得削弱门禁（删检查、continue-on-error、测试依赖 lint、调高基线）
+      en: No change weakens a gate (removed checks, continue-on-error, tests needing lint, raised baselines)
+    source: STD-0_03 §3
+    enforcement: {type: review, target: R-GATES}
+    status: enforced
+  - id: TOOLS_TESTED
+    title:
+      zh: 治理工具自身有测试，并在 CI 中运行
+      en: The governance tools are tested, and the tests run in CI
+    source: STD-0_03 §3
+    enforcement: {type: ci, target: test-tools}
+    status: enforced
+
+  # ── Agent collaboration (STD-0_04) ───────────────────────────────────────
+  - id: DOC_AGENT_ENTRY
+    title:
+      zh: CLAUDE.md 是指向标准的索引：不超过行数上限，引用的文档 ID 必须存在
+      en: CLAUDE.md is an index into the standards — within its line limit, citing only existing document ids
+    source: STD-0_04 §3
+    enforcement: {type: lint, target: docs-lint}
+    status: enforced
+  - id: R-EVIDENCE
+    title:
+      zh: 文档和交接记录中的现状断言须附取证位置
+      en: Status claims in documents and handoffs cite where they were verified
+    source: STD-0_04 §4
+    enforcement: {type: review, target: R-EVIDENCE}
+    status: enforced

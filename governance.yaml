@@ -1,0 +1,129 @@
+# governance.yaml — machine-readable source of truth for documentation governance.
+# 文档治理的机器可读唯一事实源。
+#
+# Read by tools/docs_lint.py, tools/docs_index.py, tools/rules_check.py and
+# tools/new_doc.py. The charter (docs/01_Standards/0_00_Documentation_Governance_Charter)
+# explains every field; change the charter and this file in the same commit.
+# 由 tools/ 下的 lint、索引生成、规则校验、新建文档工具读取。宪章解释每个字段；
+# 改宪章必须同一提交改本文件。
+
+project: "<PROJECT_NAME>"
+
+languages:
+  primary: zh      # the language authors write first; its version leads / 作者先写的语言，版本号以它为准
+  secondary: en    # the translation; must match primary status + version / 译文，状态与版本须与主语言一致
+
+docs_root: docs
+
+# Closed status vocabulary. Nothing outside this list is valid anywhere.
+# 封闭状态词表。任何文档不得使用表外状态。
+statuses:
+  draft:       {zh: 草稿, en: Draft}
+  review:      {zh: 评审中, en: In review}
+  active:      {zh: 生效, en: Active}
+  frozen:      {zh: 已冻结（设计定稿）, en: Frozen (design locked)}
+  implemented: {zh: 已实现（已回写规范）, en: Implemented (folded into specs)}
+  superseded:  {zh: 已被取代, en: Superseded}
+  deprecated:  {zh: 已废止, en: Deprecated}
+  rejected:    {zh: 未采纳, en: Rejected}
+  record:      {zh: 过程记录, en: Record}
+
+# Documentation layers. Truth hierarchy: lower `rank` wins on conflict.
+# 文档分层。真相层级：rank 越小越权威，冲突时以其为准。
+layers:
+  01_Standards:
+    rank: 1
+    kind: standard
+    statuses: [draft, review, active]
+    bilingual: required
+    naming: numbered          # <series>_<nn>_<Slug>.<lang>.md  → id STD-<series>_<nn>
+    max_lines: 600
+  01_Standards/ADR:
+    rank: 1
+    kind: adr
+    statuses: [draft, review, active]
+    bilingual: required
+    naming: adr               # ADR-<nnnn>_<Slug>.<lang>.md     → id ADR-<nnnn>
+    max_lines: 300
+  02_Specs:
+    rank: 2
+    kind: spec
+    statuses: [draft, review, active]
+    bilingual: required
+    naming: slug              # <Slug>.<lang>.md                → id <Slug>
+    max_lines: 800
+  03_Implementation:
+    rank: 3
+    kind: implementation
+    statuses: [draft, active]
+    bilingual: required
+    naming: slug
+    max_lines: 300            # the contract summary every developer must read / 必读契约摘要
+    appendix_max_lines: 1500  # <Slug>_Appendix.<lang>.md, reference only / 参考附录
+  04_Operations:
+    rank: 3
+    kind: operations
+    statuses: [draft, active]
+    bilingual: required
+    naming: slug
+    max_lines: 500
+  05_Design:
+    rank: 4
+    kind: design
+    statuses: [draft, review, frozen, implemented]
+    bilingual: optional
+    naming: dated             # YYYY-MM-DD_<Slug>.<lang>.md     → id <date>_<Slug>
+    max_lines: 1000
+  00_Worklog:
+    rank: 5
+    kind: worklog
+    statuses: [record]
+    bilingual: optional
+    naming: dated
+    max_lines: 400
+  90_Archive:
+    rank: 9
+    kind: archive
+    statuses: [superseded, deprecated, rejected, record]
+    bilingual: optional
+    naming: any
+    max_lines: null
+
+# Standards numbering series. A new series needs a charter amendment.
+# 标准编号段。新增编号段须修订宪章。
+standard_series:
+  "0": {zh: 基座与治理, en: Foundation & governance}
+  "1": {zh: 领域模型与业务规则, en: Domain model & business rules}
+  "2": {zh: 接口、通信与认证, en: Interfaces, communication & auth}
+  "3": {zh: 前端, en: Frontend}
+  "4": {zh: 构建、部署与运维基线, en: Build, deploy & operations baseline}
+  "5": {zh: 安全与合规, en: Security & compliance}
+
+# Standard sub-types (frontmatter `doc_type`, required for 01_Standards numbered docs).
+# 标准子类型（编号标准必填 frontmatter 字段 doc_type）。
+standard_doc_types:
+  spec:       {zh: 规范——某治理对象的唯一事实源, en: Spec — sole SoT for a governed object}
+  tsr:        {zh: 技术栈参考——上游技术的采用/不采用清单, en: Tech Stack Reference — adopt / not-adopt list for an upstream stack}
+  model:      {zh: 概念模型——上位概念与维度, en: Model — top-level concepts and dimensions}
+  convention: {zh: 约定——跨模块的写法约束, en: Convention — cross-module coding constraints}
+  registry:   {zh: 登记册——需要逐条审核的清单, en: Registry — a list whose every entry is reviewed}
+
+# Files under docs_root that tools generate; humans never edit them.
+# 工具生成的文件，禁止手改。
+generated:
+  - INDEX.zh.md
+  - INDEX.en.md
+  - RULES.zh.md
+  - RULES.en.md
+
+# Agent entry file (CLAUDE.md): an index into the standards, not a copy of them.
+# docs_lint checks its length and that every document id it cites exists (STD-0_04).
+# Agent 入口文件：指向标准的索引，不是标准的副本。lint 检查行数与引用的文档 ID 是否存在。
+agent_entry:
+  file: CLAUDE.md
+  max_lines: 200
+
+# Worklog retention: records older than this are rolled up into a monthly
+# summary under 90_Archive (see charter §8). docs_lint warns, never fails.
+# 工作日志保留期：超过的记录按月汇总归档（宪章 §8）。lint 只告警。
+worklog_retention_days: 90

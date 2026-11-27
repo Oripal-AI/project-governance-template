@@ -1,0 +1,21 @@
+name: governance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Every job gates the merge on its own; no job waits on another via `needs:`
+# so a red check never hides another check's result (STD-0_03).
+# 每个任务各自把关合入；任务间不用 needs: 串联，避免一个红灯掩盖另一个的结果。
+jobs:
+  governance:
+    name: docs + rules + tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.9.18"
+      - name: make check
+        run: make check

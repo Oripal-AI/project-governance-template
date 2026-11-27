@@ -1,0 +1,8 @@
+# Governance surface: changes need the governance owner's review.
+# 治理面：改动需治理负责人评审。替换 @governance-owner 为真实账号。
+/governance.yaml            @governance-owner
+/rules.yaml                 @governance-owner
+/docs/01_Standards/         @governance-owner
+/lint-baselines/            @governance-owner
+/.github/workflows/         @governance-owner
+/.github/CODEOWNERS         @governance-owner
