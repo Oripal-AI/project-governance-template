@@ -24,7 +24,7 @@ docs/
   90_Archive/          superseded / deprecated / rejected documents
   INDEX.*.md RULES.*.md  generated — never edited by hand
 templates/             10 document templates × 2 languages, plus CLAUDE.md skeletons
-tools/                 docs_lint, docs_index, rules_check, new_doc (+ tests)
+tools/                 docs_lint, docs_index, rules_check, new_doc, move_doc (+ tests)
 scripts/lint_baseline.py  baseline ratchet for adopting a lint with an existing backlog
 .github/               CI workflow, PR checklist, CODEOWNERS
 ```
@@ -49,6 +49,7 @@ make docs-index                              # regenerate INDEX / RULES after ed
 make new-doc KIND=standard SLUG=Api_Versioning SERIES=2
 make new-doc KIND=adr SLUG=Use_Postgres
 make new-doc KIND=design SLUG=Search_Rewrite [BOTH=1]
+make move-doc FROM=docs/01_Standards/0_06_Foo.md TO=docs/90_Archive/0_06_Foo.md   # rewrites references
 ```
 
 ## Adopting it

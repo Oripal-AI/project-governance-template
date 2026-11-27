@@ -23,7 +23,7 @@ docs/
   90_Archive/          被取代 / 废止 / 未采纳的文档
   INDEX.*.md RULES.*.md  工具生成，禁止手改
 templates/             10 类文档模板 × 2 种语言，外加 CLAUDE.md 骨架
-tools/                 docs_lint、docs_index、rules_check、new_doc（含测试）
+tools/                 docs_lint、docs_index、rules_check、new_doc、move_doc（含测试）
 scripts/lint_baseline.py  基线棘轮：带存量引入 lint 时使用
 .github/               CI 工作流、PR 评审清单、CODEOWNERS
 ```
@@ -48,6 +48,7 @@ make docs-index                              # 改文档后重新生成 INDEX / 
 make new-doc KIND=standard SLUG=Api_Versioning SERIES=2
 make new-doc KIND=adr SLUG=Use_Postgres
 make new-doc KIND=design SLUG=Search_Rewrite [BOTH=1]
+make move-doc FROM=docs/01_Standards/0_06_Foo.md TO=docs/90_Archive/0_06_Foo.md   # 同时改写引用
 ```
 
 ## 如何采用

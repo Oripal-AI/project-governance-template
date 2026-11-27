@@ -55,3 +55,4 @@
    先用 `update` 运行一次同样的命令生成 `lint-baselines/docs-lint.json`，在 `rules.yaml` 中把
    这组规则登记为 `type: baseline`，然后逐步清理；清零后改回普通的 `docs-lint`。
 5. 先处理编号重复（DOC_NUMBER_COLLISION）：同一标准的平行版本合并为一个文件，历史留在 git 里。
+   移动和重新编号用 `make move-doc`，所有引用会一并改写。

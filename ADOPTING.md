@@ -61,4 +61,4 @@
    rule group as `type: baseline`, and burn the backlog down; switch back to plain `docs-lint` at
    zero.
 5. Deduplicate numbers first (DOC_NUMBER_COLLISION): parallel versions of one standard collapse into
-   one file, history stays in git.
+   one file, history stays in git. Move and renumber with `make move-doc` so every reference follows.

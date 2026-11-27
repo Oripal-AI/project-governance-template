@@ -3,7 +3,7 @@
 
 PY := uv run --project tools python
 
-.PHONY: check docs-lint docs-index docs-check new-doc test-tools lint-tools lint-baselines-update
+.PHONY: check docs-lint docs-index docs-check new-doc move-doc test-tools lint-tools lint-baselines-update
 
 ## Everything CI runs. / CI 运行的全部检查。
 check: docs-check test-tools lint-tools
@@ -29,6 +29,12 @@ docs-check: docs-lint
 new-doc:
 	@test -n "$(KIND)" -a -n "$(SLUG)" || { echo "usage: make new-doc KIND=<kind> SLUG=<Slug> [SERIES=n] [DOC_TYPE=t] [OWNER=@x] [BOTH=1]"; exit 2; }
 	@$(PY) tools/new_doc.py $(KIND) $(SLUG) $(if $(SERIES),--series $(SERIES)) $(if $(DOC_TYPE),--doc-type $(DOC_TYPE)) $(if $(OWNER),--owner $(OWNER)) $(if $(BOTH),--both)
+
+## Move / rename a document and rewrite every reference (links, repo paths, unique bare names):
+##   make move-doc FROM=docs/01_Standards/0_06_Foo.md TO=docs/90_Archive/0_06_Foo.md [DRY=1] [ALSO=~/memory]
+move-doc:
+	@test -n "$(FROM)" -a -n "$(TO)" || { echo "usage: make move-doc FROM=<path> TO=<path> [DRY=1] [ALSO=<dir>]"; exit 2; }
+	@$(PY) tools/move_doc.py $(FROM) $(TO) $(if $(DRY),--dry-run) $(if $(ALSO),--also-dir $(ALSO))
 
 test-tools:
 	@cd tools && uv run pytest -q
