@@ -83,11 +83,13 @@ class Linter:
     # ── per-document checks ─────────────────────────────────────────────
     def _check_doc(self, doc: Doc) -> None:
         p, fm = doc.path, doc.frontmatter
+        # A frontmatter error is reported once; the checks that do not depend on frontmatter
+        # (layer, naming, size, links, numbering) still run, so adding frontmatter later never
+        # surfaces "new" violations that were merely hidden behind it.
         if doc.frontmatter_error:
             self.err(p, "DOC_FRONTMATTER", doc.frontmatter_error)
-            return
         missing = [f for f in REQUIRED_FIELDS if not fm.get(f)]
-        if missing:
+        if missing and not doc.frontmatter_error:
             self.err(p, "DOC_FRONTMATTER", f"missing required field(s): {', '.join(missing)}")
         if fm.get("version") and not VERSION_RE.match(str(fm["version"])):
             self.err(p, "DOC_FRONTMATTER", f"version {fm['version']!r} must look like 1.0 or 1.0.0")
@@ -111,7 +113,8 @@ class Linter:
             self.err(p, "DOC_STATUS", f"status {status!r} is not allowed in {layer.name} "
                      f"(allowed: {', '.join(layer.statuses)})")
 
-        if layer.naming == "numbered" and doc.naming_match is not None and not doc.is_appendix:
+        if (layer.naming == "numbered" and doc.naming_match is not None and not doc.is_appendix
+                and not doc.frontmatter_error):
             series = doc.naming_match["series"]
             if series not in self.cfg.standard_series:
                 self.err(p, "DOC_TYPE", f"series {series} is not declared in standard_series")

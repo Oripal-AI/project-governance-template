@@ -14,8 +14,18 @@ from typing import Any
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_FILE = "governance.yaml"
+
+
+def find_root(start: Path) -> Path:
+    """Nearest ancestor holding governance.yaml — the tools may live at any depth."""
+    for candidate in (start, *start.parents):
+        if (candidate / CONFIG_FILE).exists():
+            return candidate
+    raise SystemExit(f"{CONFIG_FILE} not found above {start}")
+
+
+REPO_ROOT = find_root(Path(__file__).resolve().parent)
 
 LANG_SUFFIX_RE = re.compile(r"^(?P<stem>.+)\.(?P<lang>[a-z]{2})\.md$")
 NAMING_RES: dict[str, re.Pattern[str]] = {

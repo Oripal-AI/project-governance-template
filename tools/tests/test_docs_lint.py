@@ -244,3 +244,21 @@ def test_ignore_globs_exclude_paths(repo: Path) -> None:
     assert rules(repo) == {"DOC_STRAY_FILE"}
     set_config(repo, ignore=["*/README.md"])
     assert errors(repo) == []
+
+
+def test_missing_frontmatter_is_reported_once_and_other_checks_still_run(repo: Path) -> None:
+    p = repo / "docs" / "02_Specs"
+    p.mkdir(parents=True)
+    (p / "bad name.zh.md").write_text("# x\n" + "y\n" * 900, encoding="utf-8")
+    (p / "bad name.en.md").write_text("# x\n" + "y\n" * 900, encoding="utf-8")
+    zh = sorted(f.rule for f in lint(repo) if f.path.endswith("bad name.zh.md"))
+    assert zh == ["DOC_FRONTMATTER", "DOC_NAMING", "DOC_SIZE"]
+
+
+def test_tools_find_the_root_by_walking_up(tmp_path: Path) -> None:
+    from govlib import find_root
+
+    (tmp_path / "governance.yaml").write_text("x: 1\n", encoding="utf-8")
+    deep = tmp_path / "tools" / "docs_governance"
+    deep.mkdir(parents=True)
+    assert find_root(deep) == tmp_path
